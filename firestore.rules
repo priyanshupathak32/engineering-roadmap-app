@@ -1,6 +1,6 @@
 rules_version = '2';
 // Only your own Google account can read or write, and only inside its own folder.
-// Replace you@gmail.com with your address (add more with: || request.auth.token.email == "other@gmail.com").
+// Replace you@gmail.com with your address, or let the CI deploy job do it from the ALLOWED_EMAIL secret.
 service cloud.firestore {
   match /databases/{database}/documents {
     function allowed() {
@@ -9,8 +9,9 @@ service cloud.firestore {
         && request.auth.token.email == "you@gmail.com";
     }
     match /users/{uid}/data/{docId} {
-      allow read, write: if allowed() && request.auth.uid == uid
-        && (request.resource == null || request.resource.size() < 900000);
+      allow read: if allowed() && request.auth.uid == uid;
+      allow write: if allowed() && request.auth.uid == uid
+        && request.resource.size() < 900000;
     }
     match /{document=**} {
       allow read, write: if false;
