@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   answerReview, cumulative, emptyState, markSession, migrate, nextSession, reviewsDue,
-  stats, toggleProblem, weeklyHours, ymd, addDays,
+  stats, toggleProblem, weeklyHours, ymd, addDays, toggleLab, stageStats, labStats, LAB_CHECKS,
 } from "./progress";
 
 const today = new Date(2027, 2, 10); // 10 Mar 2027
@@ -107,5 +107,39 @@ describe("migrate", () => {
     expect(m.rev["1"]).toEqual({ stage: 0, due: "2027-03-04" });
     expect(migrate(null)).toEqual(emptyState());
     expect(migrate({ s: { a: 5 } }).s).toEqual({});
+  });
+});
+
+describe("labs", () => {
+  const stage = { id: "K1", sessions: [10, 11] } as never;
+  it("migrates old state without a lab field and keeps valid ticks only", () => {
+    expect(migrate({ v: 2, s: {}, rows: {}, probs: {}, rev: {} }).lab).toEqual({});
+    const s = migrate({ lab: { "K1:3": 1, "K:r2": 1, "bad key": 1, "K1:4": 2 } });
+    expect(s.lab).toEqual({ "K1:3": 1, "K:r2": 1 });
+  });
+  it("toggles a tick on and off without mutating", () => {
+    const a = emptyState();
+    const b = toggleLab(a, "K1:0");
+    expect(a.lab).toEqual({});
+    expect(b.lab["K1:0"]).toBe(1);
+    expect(toggleLab(b, "K1:0").lab).toEqual({});
+  });
+  it("stage is complete only when every session is done AND the checklist is full", () => {
+    let s = markSession(emptyState(), 10, 2, { today });
+    expect(stageStats(stage, s)).toMatchObject({ sessionsDone: 1, status: 1 });
+    s = markSession(s, 11, 2, { today });
+    expect(stageStats(stage, s).status).toBe(1);
+    for (let i = 0; i < LAB_CHECKS; i++) s = toggleLab(s, `K1:${i}`);
+    expect(stageStats(stage, s)).toMatchObject({ checks: LAB_CHECKS, status: 2 });
+  });
+  it("an untouched stage is not started", () => {
+    expect(stageStats(stage, emptyState()).status).toBe(0);
+  });
+  it("aggregates a lab", () => {
+    const plan = { labs: { stages: { K1: stage }, common: { repo: ["a", "b"] } } } as never;
+    const lab = { id: "K", stages: ["K1"] } as never;
+    let s = markSession(emptyState(), 10, 2, { today });
+    s = toggleLab(s, "K:r1");
+    expect(labStats(plan, lab, s)).toMatchObject({ sessionsDone: 1, sessionsTotal: 2, repo: 1, repoTotal: 2, stagesComplete: 0 });
   });
 });

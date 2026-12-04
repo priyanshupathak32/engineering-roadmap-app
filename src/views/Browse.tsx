@@ -62,7 +62,7 @@ export function Roadmap() {
   const { state } = useStore();
   return (
     <div className="stack">
-      <header className="pagehead"><div><h1>Roadmap</h1><p className="mut">24 months, one evolving project. Items complete themselves when their session is done.</p></div></header>
+      <header className="pagehead"><div><h1>Roadmap</h1><p className="mut">24 months. The four lab projects run on Saturdays; Beacon hosts them from M09. Items complete themselves when their session is done.</p></div></header>
       <div className="mcards">
         {plan.months.map((m) => {
           const c = monthCompletion(plan, state, m.id);
@@ -77,7 +77,7 @@ export function Roadmap() {
         })}
       </div>
       <section className="panel">
-        <h3>How the project grows</h3>
+        <h3>How the projects grow</h3>
         <div className="list">
           {plan.proj.map((p) => (
             <div className="li static" key={p.v}><span className="chip">{p.v}</span><span className="li-t sm"><b>{p.months}</b> · {p.what}<br /><span className="mut">{p.why}</span></span><span /></div>
@@ -104,7 +104,7 @@ export function MonthView({ id, row }: { id: string; row?: string }) {
       </div>
       <header><p className="eyebrow">{m.id} · {m.phase} · {m.ver}</p><h1>{m.title}</h1></header>
       <div className="two">
-        <div className="zone"><b>Focus.</b> {m.focus}<br /><b>Milestone.</b> {m.ms}</div>
+        <div className="zone"><b>Focus.</b> {m.focus}<br /><b>Milestone.</b> {m.ms}{m.lab && <><br /><b>Labs.</b> {m.lab.note}{m.lab.stages.map((sid) => <a key={sid} className="chip link" style={{ marginLeft: 6 }} href={`#/lab/${plan.labs.stages[sid]?.lab}/${sid}`}>{sid}</a>)}</>}</div>
         <div className="zone sm"><b>Builds on.</b> {m.dep}<br /><b>Unlocks.</b> {m.unl}</div>
       </div>
       {m.secs.filter((s) => s.rows.length).map((sec) => {

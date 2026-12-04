@@ -1,12 +1,12 @@
 // Pure progress logic: no I/O, fully unit-tested. The plan is self-paced: there are no due dates,
 // only an order. Calendar dates are used only for facts (when something was completed) and
 // spaced-repetition reviews.
-import type { AppState, Plan, Rating, Row, Session } from "./types";
+import type { AppState, LabItem, LabStage, Plan, Rating, Row, Session } from "./types";
 
 export const TOTAL_SESSIONS = 728;
 export const REVIEW_INTERVALS = [3, 10, 30];
 
-export const emptyState = (): AppState => ({ v: 2, s: {}, rows: {}, probs: {}, rev: {} });
+export const emptyState = (): AppState => ({ v: 2, s: {}, rows: {}, probs: {}, rev: {}, lab: {} });
 
 // ---------- dates (local calendar days as YYYY-MM-DD) ----------
 export const ymd = (d: Date) =>
@@ -50,6 +50,8 @@ export function migrate(raw: unknown): AppState {
     if (Array.isArray(v)) out.rev[k] = { stage: Number(v[0]) || 0, due: String(v[1]) };
     else if (v && typeof v === "object") out.rev[k] = { stage: Number((v as { stage?: number }).stage) || 0, due: String((v as { due?: string }).due) };
   }
+  const lab = (r.lab ?? {}) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(lab)) if (v === 1 && /^[A-Za-z0-9]+:(r)?\d+$/.test(k)) out.lab[k] = 1;
   return out;
 }
 function clean<T extends object>(o: T): T {
@@ -213,3 +215,46 @@ export function monthCompletion(plan: Plan, st: AppState, monthId: string) {
 }
 
 export const isTwoHour = (s: Session) => s.t.startsWith("2");
+
+// ---------- labs (the four systems projects) ----------
+export const LAB_CHECKS = 10;
+
+/** Toggle one tick in a stage checklist ("K1:3") or a repo-standard checklist ("K:r2"). */
+export function toggleLab(st: AppState, key: string): AppState {
+  const lab = { ...st.lab };
+  if (lab[key]) delete lab[key];
+  else lab[key] = 1;
+  return { ...st, lab };
+}
+
+export interface StageStats {
+  sessionsDone: number;
+  sessionsTotal: number;
+  checks: number;
+  status: 0 | 1 | 2; // 0 not started, 1 in progress, 2 complete (every session done AND checklist complete)
+}
+export function stageStats(stage: LabStage, st: AppState): StageStats {
+  const sessionsTotal = stage.sessions.length;
+  const sessionsDone = stage.sessions.filter((d) => sessionStatus(st, d) === 2).length;
+  let checks = 0;
+  for (let i = 0; i < LAB_CHECKS; i++) if (st.lab[`${stage.id}:${i}`]) checks++;
+  const started = sessionsDone > 0 || checks > 0 || stage.sessions.some((d) => sessionStatus(st, d) === 1);
+  const complete = sessionsTotal > 0 && sessionsDone === sessionsTotal && checks === LAB_CHECKS;
+  return { sessionsDone, sessionsTotal, checks, status: complete ? 2 : started ? 1 : 0 };
+}
+
+export function labStats(plan: Plan, lab: LabItem, st: AppState) {
+  const stages = lab.stages.map((id) => plan.labs.stages[id]).filter(Boolean);
+  const per = stages.map((s) => stageStats(s, st));
+  const repoTotal = lab.id === "E" ? 0 : plan.labs.common.repo.length;
+  let repo = 0;
+  for (let i = 0; i < repoTotal; i++) if (st.lab[`${lab.id}:r${i}`]) repo++;
+  return {
+    sessionsDone: per.reduce((a, x) => a + x.sessionsDone, 0),
+    sessionsTotal: per.reduce((a, x) => a + x.sessionsTotal, 0),
+    stagesComplete: per.filter((x) => x.status === 2).length,
+    stagesTotal: stages.length,
+    repo,
+    repoTotal,
+  };
+}

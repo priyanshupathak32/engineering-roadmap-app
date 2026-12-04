@@ -8,9 +8,10 @@ import { PlanCtx, Toasts } from "./components/ui";
 import { Today } from "./views/Today";
 import { DSA, MonthView, Pathways, PlanView, Roadmap } from "./views/Browse";
 import { Progress, Settings, SignIn } from "./views/Account";
+import { LabView, Labs } from "./views/Labs";
 
 const NAV = [
-  ["", "Today"], ["plan", "Plan"], ["roadmap", "Roadmap"], ["dsa", "DSA"], ["progress", "Progress"], ["paths", "Pathways"], ["settings", "Settings"],
+  ["", "Today"], ["plan", "Plan"], ["roadmap", "Roadmap"], ["labs", "Labs"], ["dsa", "DSA"], ["progress", "Progress"], ["paths", "Pathways"], ["settings", "Settings"],
 ] as const;
 
 const SYNC_TEXT: Record<SyncState, string> = {
@@ -55,6 +56,8 @@ export function App() {
   else if (view === "plan") page = <PlanView week={a ? Number(a) : undefined} />;
   else if (view === "roadmap") page = <Roadmap />;
   else if (view === "month" && a) { page = <MonthView id={a} row={b} />; active = "roadmap"; }
+  else if (view === "labs") page = <Labs />;
+  else if (view === "lab" && a) { page = <LabView id={a} stage={b} />; active = "labs"; }
   else if (view === "dsa") page = <DSA />;
   else if (view === "progress") page = <Progress />;
   else if (view === "paths") page = <Pathways />;

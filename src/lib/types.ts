@@ -33,6 +33,7 @@ export interface Month {
   skills: string;
   dsa: string;
   secs: Section[];
+  lab?: { role: "beacon" | "lab" | "mixed" | "host"; stages: string[]; note: string };
 }
 
 export interface Session {
@@ -49,6 +50,7 @@ export interface Session {
   res: string;
   keys: string[];
   pr?: string[]; // DSA problem ids
+  lab: string[]; // lab stage ids this session works on (empty if none)
 }
 
 export interface Problem {
@@ -79,7 +81,53 @@ export interface ProjectStep {
   why: string;
 }
 
+export interface StageItem { d: number; topic: string; sub?: string; brk?: string; inv?: string; ev: string }
+export interface LabStage {
+  id: string;
+  lab: string;
+  name: string;
+  pdf: string;
+  core: boolean;
+  learn: string[];
+  inv: string;
+  designs: string[];
+  build?: string[];
+  tests?: string;
+  bench?: string;
+  exit: string[];
+  adr: string;
+  gap?: string; // prerequisite no Learn session covers
+  months: string[];
+  sessions: number[];
+  integration: StageItem[];
+  failures: StageItem[];
+  rows?: { topic: string; sub: string; ex: string; ev: string }[];
+}
+export interface LabItem {
+  id: string;
+  name: string;
+  repo: string;
+  months: string;
+  tagline: string;
+  goal: string;
+  why: string;
+  done: string[];
+  stack: string;
+  theory: string[];
+  resume: string;
+  avoid?: string[];
+  build_one_demo?: string;
+  stages: string[];
+  stretch: string[];
+}
+export interface LabCommon {
+  how: string[]; workflow: string[]; review: string[]; stories: string[]; check: string[]; repo: string[];
+  adr: string; bench: string; stagetpl: string; free: string[]; integration: string; cadence: string;
+}
+export interface Labs { items: LabItem[]; stages: Record<string, LabStage>; order: string[]; common: LabCommon }
+
 export interface Plan {
+  labs: Labs;
   months: Month[];
   sessions: Session[];
   probs: Problem[];
@@ -108,4 +156,5 @@ export interface AppState {
   rows: Record<string, 1 | 2>;
   probs: Record<string, { st: 1 | 2; at: string }>;
   rev: Record<string, Review>; // key: session number, or "p:<problemId>"
+  lab: Record<string, 1>; // lab checklist ticks: "K1:3" (stage K1, item 3) or "K:r2" (repo standard item 2 of lab K)
 }

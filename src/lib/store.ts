@@ -164,8 +164,11 @@ export async function loadNotes(month: string): Promise<Record<string, string>> 
   return o;
 }
 
-export function saveNote(month: string, session: number, text: string) {
-  notesCache[month] = { ...(notesCache[month] ?? {}), [session]: text };
+export const saveNote = (month: string, session: number, text: string) => saveNoteKey(month, String(session), text);
+
+/** Notes live in one document per group ("M05", or "labs"); key is a session number or a stage id. */
+export function saveNoteKey(month: string, key: string, text: string) {
+  notesCache[month] = { ...(notesCache[month] ?? {}), [key]: text };
   clearTimeout(notesTimers[month]);
   notesTimers[month] = setTimeout(async () => {
     const data = notesCache[month];

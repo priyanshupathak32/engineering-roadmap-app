@@ -138,6 +138,7 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
         <span className="chip">{TYPE_LABEL[s.ty] ?? s.ty} · {s.t}</span>
         <span className="chip">Session {d} of 728</span>
         <button className="chip link" onClick={() => go(`month/${s.m}`)}>{s.m} · week {s.wm}</button>
+        {s.lab.map((id) => plan.labs.stages[id] && <button key={id} className="chip link" onClick={() => go(`lab/${plan.labs.stages[id].lab}/${id}`)}>Lab {id} · {plan.labs.stages[id].name}</button>)}
       </div>
       <h2>{s.task}</h2>
 

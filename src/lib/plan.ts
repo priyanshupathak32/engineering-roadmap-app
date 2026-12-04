@@ -9,7 +9,19 @@ export interface PlanIndex extends Plan {
 }
 
 export async function loadPlan(onProgress?: (kb: number) => void): Promise<PlanIndex> {
-  const res = await fetch("/plan.json");
+  try {
+    return await fetchPlan("/plan.json", onProgress);
+  } catch (e) {
+    // An older service worker may still hand out the previous release's plan: bypass it once.
+    if (e instanceof StalePlan) return fetchPlan(`/plan.json?fresh=${Date.now()}`, onProgress);
+    throw e;
+  }
+}
+
+class StalePlan extends Error {}
+
+async function fetchPlan(url: string, onProgress?: (kb: number) => void): Promise<PlanIndex> {
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`plan.json: HTTP ${res.status}`);
   let text: string;
   if (res.body && onProgress) {
@@ -29,6 +41,7 @@ export async function loadPlan(onProgress?: (kb: number) => void): Promise<PlanI
     text = new TextDecoder().decode(all);
   } else text = await res.text();
   const plan = JSON.parse(text) as Plan;
+  if (!plan.labs && !url.includes("fresh=")) throw new StalePlan();
   const probById: Record<string, Problem> = {};
   plan.probs.forEach((p) => (probById[p.id] = p));
   const monthStart: Record<string, number> = {};

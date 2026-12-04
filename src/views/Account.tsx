@@ -3,7 +3,7 @@ import { CumulativeChart, WeeklyBars } from "../components/Charts";
 import { HRow, Kpi, toast, usePlan } from "../components/ui";
 import { coachSettings, DEFAULT_MODEL, saveCoachSettings } from "../lib/coach";
 import { cloudEnabled, signInWithGoogle, signOutUser } from "../lib/cloud";
-import { cumulative, domainCompletion, emptyState, migrate, stats, weeklyHours } from "../lib/progress";
+import { cumulative, domainCompletion, emptyState, labStats, migrate, stats, weeklyHours } from "../lib/progress";
 import { allNotes, replaceAll, update, useStore } from "../lib/store";
 import { fmtDate } from "../lib/text";
 
@@ -35,6 +35,12 @@ export function Progress() {
       <div className="two">
         <section className="panel"><div className="panel-head"><h3>Completion by discipline</h3><span className="mut sm">curriculum + DSA items</span></div>
           {domainCompletion(plan, state).map((x) => <HRow key={x.name} label={x.name} value={x.done} total={x.total} />)}</section>
+        <section className="panel">
+          <div className="panel-head"><h3>Lab projects</h3><span className="mut sm">build sessions</span></div>
+          {plan.labs.items.map((l) => { const s = labStats(plan, l, state); return <a key={l.id} href={`#/lab/${l.id}`} style={{ textDecoration: "none", color: "inherit" }}><HRow label={l.name} value={s.sessionsDone} total={s.sessionsTotal} /></a>; })}
+        </section>
+      </div>
+      <div className="two">
         <section className="panel stack">
           <div><div className="panel-head"><h3>How sessions felt</h3></div>
             {["Easy", "OK", "Hard"].map((t, i) => <HRow key={t} label={t} value={ratings[i]} total={Math.max(1, st.done)} tone={i === 2 ? "hard" : undefined} />)}</div>
@@ -58,7 +64,7 @@ export function Settings({ email }: { email: string | null }) {
   const file = useRef<HTMLInputElement>(null);
 
   const exportAll = async () => {
-    const notes = await allNotes(plan.months.map((m) => m.id));
+    const notes = await allNotes([...plan.months.map((m) => m.id), "labs"]);
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), state, notes }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
