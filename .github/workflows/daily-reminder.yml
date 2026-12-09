@@ -1,0 +1,33 @@
+name: Daily reminder
+
+# 10:30 IST = 05:00 UTC (India has no daylight saving). GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Print the email instead of sending it"
+        type: boolean
+        default: true
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Send reminder
+        run: npx tsx scripts/send-reminder.ts ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '--dry' || '' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          REMINDER_TO: ${{ secrets.ALLOWED_EMAIL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          APP_URL: ${{ vars.APP_URL }}
