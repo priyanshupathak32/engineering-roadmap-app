@@ -21,12 +21,13 @@ The code is public so you can read it, fork it and run your own copy. **Each dep
 6. [Run locally](#run-locally)
 7. [Deploy it yourself](#deploy-it-yourself)
 8. [Deploy from GitHub (CI/CD)](#deploy-from-github-cicd)
-9. [Configuration reference](#configuration-reference)
-10. [Project structure](#project-structure)
-11. [Testing](#testing)
-12. [Backups](#backups)
-13. [Troubleshooting](#troubleshooting)
-14. [Free-tier limits](#free-tier-limits)
+9. [Daily email reminder](#daily-email-reminder)
+10. [Configuration reference](#configuration-reference)
+11. [Project structure](#project-structure)
+12. [Testing](#testing)
+13. [Backups](#backups)
+14. [Troubleshooting](#troubleshooting)
+15. [Free-tier limits](#free-tier-limits)
 
 ---
 
@@ -238,6 +239,30 @@ Delete the downloaded JSON key from the machine once it's saved as a secret.
 
 ---
 
+## Daily email reminder
+
+A scheduled GitHub Action emails you every day at **10:30 IST** (05:00 UTC) with the next session, any reviews due and your streak. It costs nothing and needs no server.
+
+How it works: `.github/workflows/daily-reminder.yml` runs `scripts/send-reminder.ts`, which reads your progress from Firestore with the deploy service account, builds the email with `src/lib/reminder.ts` and sends it through Gmail SMTP. GitHub may start scheduled runs a few minutes late.
+
+**One-time setup**
+
+1. Pick the Gmail account the mail should come **from** (it can be a different account from the one you sign in with). Turn on 2-Step Verification, then create an app password at <https://myaccount.google.com/apppasswords>. Spaces in it are fine.
+2. In the repo, go to **Settings → Environments → production** and add two secrets:
+
+   | Name | Value |
+   |---|---|
+   | `GMAIL_USER` | the sending Gmail address |
+   | `GMAIL_APP_PASSWORD` | the 16-character app password |
+
+   The mail is sent **to** `ALLOWED_EMAIL`, and the job reuses `FIREBASE_SERVICE_ACCOUNT` from the deploy setup. Optionally set the repo variable `APP_URL` to your app's address so the email links to it.
+3. In Google Cloud Console → IAM, give the deploy service account (`github-deploy@<project>.iam.gserviceaccount.com`) the role **Cloud Datastore User**, so it can read Firestore. This is not the same as *Cloud Spanner Database User*.
+4. Test it: **Actions → Daily reminder → Run workflow**. Leave *dry run* ticked to print the email in the log, or untick it to send a real one.
+
+If a run fails, the log names the step: `Finding your progress in Firestore failed … PERMISSION_DENIED` means step 3 is missing. To stop the emails, disable the workflow or delete the app password.
+
+---
+
 ## Configuration reference
 
 | Variable | Where | Purpose |
@@ -264,6 +289,7 @@ src/lib/progress.ts       pure progress logic (next session, stats, reviews, cha
 src/lib/store.ts          state store: debounced, serialised saves; local or Firestore; offline-safe
 src/lib/cloud.ts          Firebase auth and Firestore, loaded lazily; email allow-list check
 src/lib/coach.ts          optional Gemini coach
+src/lib/reminder.ts       builds the daily reminder email (pure, unit-tested)
 src/lib/plan.ts           loads and indexes plan.json
 src/lib/types.ts          data types for the plan and your state
 src/lib/hooks.ts          hash router and small hooks
@@ -272,6 +298,8 @@ src/views/                Today, Plan, Roadmap, Month, DSA, Progress, Pathways, 
 firestore.rules           server-side access control
 firebase.json             hosting config: SPA rewrite, cache headers, security headers
 .github/workflows/ci.yml  CI checks and deploy to Firebase
+.github/workflows/daily-reminder.yml  10:30 IST email reminder
+scripts/send-reminder.ts  reads progress from Firestore and sends the email
 ```
 
 ---
