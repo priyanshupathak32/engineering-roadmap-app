@@ -241,7 +241,7 @@ Delete the downloaded JSON key from the machine once it's saved as a secret.
 
 ## Daily email reminder
 
-A scheduled GitHub Action emails you every day at **10:30 IST** (05:00 UTC) with the next session, any reviews due and your streak. It costs nothing and needs no server.
+A scheduled GitHub Action emails you every day at about **10:37 IST** (05:07 UTC) with the next session, any reviews due and your streak. It costs nothing and needs no server.
 
 How it works: `.github/workflows/daily-reminder.yml` runs `scripts/send-reminder.ts`, which reads your progress from Firestore with the deploy service account, builds the email with `src/lib/reminder.ts` and sends it through Gmail SMTP. GitHub may start scheduled runs a few minutes late.
 
@@ -298,7 +298,7 @@ src/views/                Today, Plan, Roadmap, Month, DSA, Progress, Pathways, 
 firestore.rules           server-side access control
 firebase.json             hosting config: SPA rewrite, cache headers, security headers
 .github/workflows/ci.yml  CI checks and deploy to Firebase
-.github/workflows/daily-reminder.yml  10:30 IST email reminder
+.github/workflows/daily-reminder.yml  ~10:37 IST email reminder
 scripts/send-reminder.ts  reads progress from Firestore and sends the email
 ```
 

@@ -1,9 +1,9 @@
 name: Daily reminder
 
-# 10:30 IST = 05:00 UTC (India has no daylight saving). GitHub may start scheduled runs a few minutes late.
+# ~10:37 IST = 05:07 UTC (India has no daylight saving). Minute 7, not 0: runs scheduled exactly on the hour are the most often delayed or dropped by GitHub. Scheduled runs may still start a few minutes late.
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "7 5 * * *"
   workflow_dispatch:
     inputs:
       dry:
