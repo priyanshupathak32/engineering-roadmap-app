@@ -3,7 +3,7 @@ import type { Session } from "./types";
 
 const KEY = "roadmap-gemini-key";
 const MODEL = "roadmap-gemini-model";
-export const DEFAULT_MODEL = "gemini-2.5-flash";
+export const DEFAULT_MODEL = "gemini-3.6-flash";
 
 const ls = {
   get: (k: string) => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } },
