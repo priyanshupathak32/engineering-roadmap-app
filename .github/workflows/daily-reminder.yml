@@ -1,15 +1,23 @@
 name: Daily reminder
 
-# ~10:37 IST = 05:07 UTC (India has no daylight saving). Minute 7, not 0: runs scheduled exactly on the hour are the most often delayed or dropped by GitHub. Scheduled runs may still start a few minutes late.
+# First attempt ~10:37 IST (05:07 UTC; minute 7, not 0, because GitHub delays or drops runs on the hour).
+# GitHub gives no guarantee that a scheduled run starts, so the job runs three times a morning.
+# The script records the IST date in Firestore, so only the first successful run sends and the others exit.
 on:
   schedule:
-    - cron: "7 5 * * *"
+    - cron: "7 5 * * *"   # ~10:37 IST
+    - cron: "47 5 * * *"  # ~11:17 IST, backup
+    - cron: "37 6 * * *"  # ~12:07 IST, backup
   workflow_dispatch:
     inputs:
       dry:
         description: "Print the email instead of sending it"
         type: boolean
         default: true
+
+concurrency:
+  group: daily-reminder
+  cancel-in-progress: false
 
 jobs:
   remind:
@@ -24,7 +32,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Send reminder
-        run: npx tsx scripts/send-reminder.ts ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '--dry' || '' }}
+        run: npx tsx scripts/send-reminder.ts ${{ github.event_name == 'workflow_dispatch' && (inputs.dry && '--dry' || '--force') || '' }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           REMINDER_TO: ${{ secrets.ALLOWED_EMAIL }}
