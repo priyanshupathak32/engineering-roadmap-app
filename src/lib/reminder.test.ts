@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReminder } from "./reminder";
+import { buildReminder, withinSendWindow } from "./reminder";
 import { emptyState, markSession } from "./progress";
 import type { Plan } from "./types";
 
@@ -26,5 +26,21 @@ describe("buildReminder", () => {
     expect(r.text).toContain("Reviews due (1)");
     expect(r.text).toContain("Session 1: Task <1>");
     expect(r.text).toContain("already finished a session today");
+  });
+});
+
+describe("withinSendWindow", () => {
+  // IST is UTC+5:30, so 05:07 UTC is 10:37 IST.
+  it("allows the normal morning slots", () => {
+    expect(withinSendWindow(new Date("2026-12-11T05:07:00Z"))).toBe(true);
+    expect(withinSendWindow(new Date("2026-12-11T06:37:00Z"))).toBe(true);
+  });
+  it("blocks a run that GitHub starts hours late", () => {
+    expect(withinSendWindow(new Date("2026-12-10T21:23:51Z"))).toBe(false); // 02:53 IST
+    expect(withinSendWindow(new Date("2026-12-10T23:23:18Z"))).toBe(false); // 04:53 IST
+  });
+  it("treats the window as start-inclusive, end-exclusive", () => {
+    expect(withinSendWindow(new Date("2026-12-11T03:30:00Z"))).toBe(true); // 09:00 IST
+    expect(withinSendWindow(new Date("2026-12-11T08:30:00Z"))).toBe(false); // 14:00 IST
   });
 });

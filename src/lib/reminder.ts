@@ -10,6 +10,15 @@ export interface Reminder {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/**
+ * True when `now` falls inside the hours (IST, startHour inclusive, endHour exclusive) in which the reminder
+ * may be sent. GitHub can start a scheduled run many hours late; a late run must not mail at 3 AM.
+ */
+export function withinSendWindow(now: Date, startHour = 9, endHour = 14): boolean {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(now));
+  return hour >= startHour && hour < endHour;
+}
+
 export function buildReminder(plan: Plan, state: AppState, today: Date, appUrl = ""): Reminder {
   const next = nextSession(state);
   const st = stats(state, today);
