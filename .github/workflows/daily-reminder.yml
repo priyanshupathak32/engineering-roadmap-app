@@ -14,6 +14,10 @@ on:
         description: "Print the email instead of sending it"
         type: boolean
         default: true
+      force:
+        description: "Send even if today's reminder was already sent (ignored when dry is on)"
+        type: boolean
+        default: false
 
 concurrency:
   group: daily-reminder
@@ -32,7 +36,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Send reminder
-        run: npx tsx scripts/send-reminder.ts ${{ github.event_name == 'workflow_dispatch' && (inputs.dry && '--dry' || '--force') || '' }}
+        run: npx tsx scripts/send-reminder.ts ${{ github.event_name == 'workflow_dispatch' && (inputs.dry && '--dry' || (inputs.force && '--force' || '')) || '' }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           REMINDER_TO: ${{ secrets.ALLOWED_EMAIL }}

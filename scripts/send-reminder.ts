@@ -1,7 +1,9 @@
 // Sends the daily reminder email. Run by .github/workflows/daily-reminder.yml (10:30 IST).
 //   npx tsx scripts/send-reminder.ts          send
 //   npx tsx scripts/send-reminder.ts --dry    print the email, send nothing
-//   npx tsx scripts/send-reminder.ts --force  send even if today's reminder was already sent
+//   npx tsx scripts/send-reminder.ts --force  send even if today's reminder was already sent, at any hour
+// A normal run only sends between 09:00 and 14:00 IST: GitHub can start a scheduled run hours late,
+// and a late run must not mail at night. Outside that window it exits without sending.
 // The workflow runs several times a day as a safety net (GitHub can delay or drop scheduled runs);
 // only the first run of each IST day sends, the rest see the marker in Firestore and exit.
 // Env: FIREBASE_SERVICE_ACCOUNT (JSON), REMINDER_TO, GMAIL_USER, GMAIL_APP_PASSWORD,
@@ -10,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import nodemailer from "nodemailer";
-import { buildReminder } from "../src/lib/reminder";
+import { buildReminder, withinSendWindow } from "../src/lib/reminder";
 import { migrate } from "../src/lib/progress";
 import type { Plan } from "../src/lib/types";
 
@@ -23,6 +25,10 @@ const dry = process.argv.includes("--dry");
 const force = process.argv.includes("--force");
 
 async function main() {
+  if (!dry && !force && !withinSendWindow(new Date())) {
+    console.log("Outside the 09:00-14:00 IST send window (GitHub started this run late); not sending.");
+    return;
+  }
   const to = need("REMINDER_TO");
   const app = initializeApp({ credential: cert(JSON.parse(need("FIREBASE_SERVICE_ACCOUNT"))) });
   const db = getFirestore(app);
