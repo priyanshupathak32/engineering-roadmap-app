@@ -1,6 +1,7 @@
 // Builds the daily reminder email. Pure: no I/O, so it is unit-tested and shared by scripts/send-reminder.ts.
 import type { AppState, Plan } from "./types";
-import { nextSession, reviewsDue, stats, ymd, TOTAL_SESSIONS } from "./progress";
+import { reviewsDue, stats, ymd, TOTAL_SESSIONS } from "./progress";
+import { buildStudyDays, nextDay, sliceDone, sliceWhat } from "./studyday";
 
 export interface Reminder {
   subject: string;
@@ -11,7 +12,8 @@ export interface Reminder {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function buildReminder(plan: Plan, state: AppState, today: Date, appUrl = ""): Reminder {
-  const next = nextSession(state);
+  const days = buildStudyDays(plan.sessions);
+  const next = nextDay(state, days);
   const st = stats(state, today);
   const due = reviewsDue(state, today);
   const doneToday = Object.values(state.s).some((v) => v.st === 2 && v.at === ymd(today));
@@ -28,27 +30,30 @@ export function buildReminder(plan: Plan, state: AppState, today: Date, appUrl =
     lines.push(`All ${TOTAL_SESSIONS} sessions are done. Nothing left to schedule.`);
     h.push(`<p>All ${TOTAL_SESSIONS} sessions are done. Nothing left to schedule.</p>`);
   } else {
-    const s = plan.sessions[next - 1];
-    const month = plan.months.find((m) => m.id === s.m);
-    subject = `Session ${next} today: ${s.task}`;
+    const parts = next.parts.map((p) => ({ ...p, s: plan.sessions[p.d - 1] }));
+    const first = parts[0].s;
+    const month = plan.months.find((m) => m.id === first.m);
+    const label = (p: (typeof parts)[number]) => `session ${p.d}${p.scope === "dsa" ? " (DSA half)" : p.scope === "build" ? " (build half)" : ""}`;
+    subject = `Study day ${next.n} today: ${parts.map((p) => p.s.task).join(" + ")}`;
     lines.push(
-      `Up next: session ${next} (week ${s.wk}, ${s.t})`,
-      `${month ? `${month.id} · ${month.title}` : s.m}`,
-      "",
-      s.task,
-      "",
-      "What to do:",
-      s.what,
-      "",
-      "Done when:",
-      s.done,
+      `Up next: study day ${next.n} (week ${first.wk}, about 1 hour)`,
+      `${month ? `${month.id} · ${month.title}` : first.m}`,
+      `Covers: ${parts.map(label).join(" + ")}. Marking the day ticks ${next.own.length > 1 ? "sessions" : "session"} ${next.own.join(" + ")}.`,
     );
     h.push(
-      `<h2 style="margin:0 0 4px">Session ${next}: ${esc(s.task)}</h2>`,
-      `<p style="color:#666;margin:0 0 12px">Week ${s.wk} · ${esc(s.t)}${month ? ` · ${esc(month.id)} ${esc(month.title)}` : ""}</p>`,
-      `<p style="white-space:pre-wrap"><b>What to do</b><br>${esc(s.what)}</p>`,
-      `<p style="white-space:pre-wrap"><b>Done when</b><br>${esc(s.done)}</p>`,
+      `<h2 style="margin:0 0 4px">Study day ${next.n}: ${esc(parts.map((p) => p.s.task).join(" + "))}</h2>`,
+      `<p style="color:#666;margin:0 0 12px">Week ${first.wk} · about 1 hour${month ? ` · ${esc(month.id)} ${esc(month.title)}` : ""}<br>Covers ${esc(parts.map(label).join(" + "))}. Marking the day ticks ${next.own.length > 1 ? "sessions" : "session"} ${esc(next.own.join(" + "))}.</p>`,
     );
+    for (const p of parts) {
+      const what = sliceWhat(p.s.what, p.scope).join("\n");
+      const done = sliceDone(p.s.done, p.scope);
+      lines.push("", `${label(p)}: ${p.s.task}`, "", "What to do:", what, "", "Done when:", done);
+      h.push(
+        `<h3 style="margin:16px 0 4px">${esc(label(p))}: ${esc(p.s.task)}</h3>`,
+        `<p style="white-space:pre-wrap"><b>What to do</b><br>${esc(what)}</p>`,
+        `<p style="white-space:pre-wrap"><b>Done when</b><br>${esc(done)}</p>`,
+      );
+    }
   }
 
   if (due.length) {
@@ -65,7 +70,7 @@ export function buildReminder(plan: Plan, state: AppState, today: Date, appUrl =
     h.push("</ul>");
   }
 
-  const status = `${st.done}/${TOTAL_SESSIONS} done · ${st.streak}-day streak${doneToday ? " · you already finished a session today" : ""}`;
+  const status = `${st.done}/${TOTAL_SESSIONS} done · ${st.streak}-day streak (Mon–Fri)${doneToday ? " · you already finished a session today" : ""}`;
   lines.push("", status);
   h.push(`<p style="color:#666">${esc(status)}</p>`);
   if (appUrl) {

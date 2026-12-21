@@ -1,9 +1,10 @@
 name: Daily reminder
 
-# 10:30 IST = 05:00 UTC (India has no daylight saving). GitHub may start scheduled runs a few minutes late.
+# 10:30 IST = 05:00 UTC (India has no daylight saving). Mon-Fri only: study days are weekdays.
+# GitHub may start scheduled runs a few minutes late.
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "0 5 * * 1-5"
   workflow_dispatch:
     inputs:
       dry:

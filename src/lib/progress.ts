@@ -87,12 +87,17 @@ export function stats(st: AppState, today: Date): Stats {
   const done = Object.entries(st.s).filter(([, v]) => v.st === 2);
   const minutes = done.reduce((a, [, v]) => a + (v.min ?? 0), 0);
   const dates = new Set(done.map(([, v]) => v.at).filter(Boolean) as string[]);
+  // Study days are Mon-Fri: an idle Saturday or Sunday never breaks the streak.
+  const skipIdleWeekend = (x: Date) => {
+    while ((x.getDay() === 0 || x.getDay() === 6) && !dates.has(ymd(x))) x = addDays(x, -1);
+    return x;
+  };
   let streak = 0;
   let c = today;
-  if (!dates.has(ymd(c))) c = addDays(c, -1);
+  if (!dates.has(ymd(c))) c = skipIdleWeekend(addDays(c, -1));
   while (dates.has(ymd(c))) {
     streak++;
-    c = addDays(c, -1);
+    c = skipIdleWeekend(addDays(c, -1));
   }
   const since = (n: number) => ymd(addDays(today, -(n - 1)));
   const last7 = done.filter(([, v]) => (v.at ?? "") >= since(7)).length;

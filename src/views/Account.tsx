@@ -18,19 +18,19 @@ export function Progress() {
   const headline = st.done === 0 ? "No sessions yet. Your first one is waiting." : `${st.done} of 728 sessions done · ${((st.done / 728) * 100).toFixed(st.done < 73 ? 1 : 0)}% of the plan`;
   return (
     <div className="stack">
-      <header className="pagehead"><div><h1>{headline}</h1><p className="mut">Self-paced: the plan assumes about 7 sessions a week (9 hours), but there are no due dates.</p></div></header>
+      <header className="pagehead"><div><h1>{headline}</h1><p className="mut">Self-paced: Mon–Fri, about one hour a day. The 7 sessions of each plan week are folded into 5 study days, so the 24-month finish holds with no weekend study. No due dates.</p></div></header>
       <div className="kpis">
         <Kpi value={st.done} label="sessions done" />
         <Kpi value={`${Math.round(st.minutes / 60)} h`} label="logged" />
-        <Kpi value={st.streak} label="day streak" />
-        <Kpi value={st.last7} label="sessions this week (7 days)" />
+        <Kpi value={st.streak} label="study-day streak (Mon–Fri)" />
+        <Kpi value={st.last7} label="sessions in the last 7 days" />
         <Kpi value={st.projectedFinish && st.remaining ? fmtDate(st.projectedFinish) : "—"} label={st.projectedFinish ? "finish at recent pace" : "finish estimate after 2 weeks"} />
       </div>
       <div className="two">
         <section className="panel"><div className="panel-head"><h3>Sessions done over time</h3></div><CumulativeChart data={cumulative(state, today)} />
           <div className="legend"><span><i className="acc" />Done</span><span><i className="mutline" />One a day</span></div></section>
-        <section className="panel"><div className="panel-head"><h3>Hours per week</h3><span className="mut sm">last 12 weeks</span></div><WeeklyBars data={weeklyHours(state, today, 12)} target={9} />
-          <div className="legend"><span><i className="acc" />Logged</span><span><i className="hardline" />9 h plan</span></div></section>
+        <section className="panel"><div className="panel-head"><h3>Hours per week</h3><span className="mut sm">last 12 weeks</span></div><WeeklyBars data={weeklyHours(state, today, 12)} target={5} />
+          <div className="legend"><span><i className="acc" />Logged</span><span><i className="hardline" />5 h plan</span></div></section>
       </div>
       <div className="two">
         <section className="panel"><div className="panel-head"><h3>Completion by discipline</h3><span className="mut sm">curriculum + DSA items</span></div>

@@ -12,15 +12,17 @@ const ls = {
 export const coachSettings = () => ({ key: ls.get(KEY), model: ls.get(MODEL) || DEFAULT_MODEL });
 export const saveCoachSettings = (key: string, model: string) => { ls.set(KEY, key.trim()); ls.set(MODEL, model.trim()); };
 
-export type CoachKind = "explain" | "hint" | "quiz";
+export type CoachKind = "explain" | "solve" | "quiz";
 
+// Teaching style (from Dec 2026): the coach teaches and gives complete, paste-ready code with explanations.
+// The learner pastes, runs, predicts before running key commands, and explains the idea back at the end.
 export function coachPrompt(kind: CoachKind, s: Session, problems: string[]) {
   const ctx = `Session: ${s.task}\nWhat to do:\n${s.what}\nDone when: ${s.done}`;
-  if (kind === "hint")
-    return `You are a DSA coach using a hints-first method. For each problem give three graded hints: Hint 1 names the pattern, Hint 2 the key data structure or invariant, Hint 3 an approach outline in words. Never give code or a full solution. End each with the target time and space complexity. Plain text only.\nProblems: ${problems.join("; ")}\n${ctx}`;
+  if (kind === "solve")
+    return `You are a DSA coach. For each problem: 1) restate it in one line, 2) show the brute force with its time and space complexity, 3) name the pattern and when it applies, 4) give the full optimal solution in Python with time and space complexity and a comment on each non-obvious line, 5) give one test case that breaks the naive version, 6) ask for a one-sentence explanation back. Plain text, code in plain indented blocks.\nProblems: ${problems.join("; ")}\n${ctx}`;
   if (kind === "quiz")
-    return `Write 4 short questions that test real understanding of this study session (concepts and tradeoffs, not trivia), then a line "Answers:" followed by a concise answer to each. Plain text only.\n${ctx}`;
-  return `You are a patient senior engineer tutoring someone who has one focused hour after work. Explain the key ideas of this session simply, in under 220 words, with one concrete example from a real backend or AI system, then list the 3 things to focus on. Plain text only.\n${ctx}`;
+    return `Write 3 short questions that test real understanding of this study session (concepts and tradeoffs, not trivia), then a line "Answers:" followed by a concise answer to each. Plain text only.\n${ctx}`;
+  return `You are a patient senior engineer teaching someone who has one focused hour after work. Teach the key ideas of this session: first a plain explanation, then why it matters in production, then the 3 or 4 subtopics. Give one concrete example from a real backend or AI system, and one command or code block they can paste and run, explained line by line. Plain text only.\n${ctx}`;
 }
 
 export async function askCoach(prompt: string, signal?: AbortSignal): Promise<string> {

@@ -1,29 +1,31 @@
 import { useState } from "react";
 import { go } from "../lib/hooks";
 import { leetcodeUrl } from "../lib/plan";
-import { monthCompletion, nextSession, rowStatus, sessionStatus, setRow } from "../lib/progress";
+import { monthCompletion, nextSession, rowStatus, setRow } from "../lib/progress";
+import { dayStatus, nextDay } from "../lib/studyday";
 import { update, useStore } from "../lib/store";
 import { Linkify, TYPE_LABEL } from "../lib/text";
-import { ProblemList, SessionCard } from "../components/SessionCard";
+import { DayCard } from "../components/DayCard";
+import { ProblemList } from "../components/SessionCard";
 import { Bar, Dot, HRow, Kpi, usePlan } from "../components/ui";
 
 export function PlanView({ week }: { week?: number }) {
   const plan = usePlan();
   const { state } = useStore();
-  const next = nextSession(state);
-  const w = Math.min(104, Math.max(1, week ?? Math.ceil((next ?? 728) / 7)));
+  const next = nextDay(state, plan.days);
+  const w = Math.min(104, Math.max(1, week ?? next?.wk ?? 104));
   const [open, setOpen] = useState<number | null>(null);
-  const first = (w - 1) * 7 + 1;
-  const s0 = plan.session(first);
+  const days = plan.days.filter((x) => x.wk === w);
+  const s0 = plan.session((w - 1) * 7 + 1);
   const month = plan.months.find((m) => m.id === s0.m)!;
-  const done = Array.from({ length: 7 }, (_, i) => sessionStatus(state, first + i)).filter((x) => x === 2).length;
+  const done = days.filter((x) => dayStatus(state, x) === 2).length;
   return (
     <div className="stack">
       <header className="pagehead">
         <div>
           <p className="eyebrow">{month.id} · {month.title}</p>
           <h1>Week {w} of 104</h1>
-          <p className="mut">{done} of 7 sessions done · week {s0.wm} of the month</p>
+          <p className="mut">{done} of {days.length} study days done · week {s0.wm} of the month</p>
         </div>
         <div className="btns">
           <button className="btn xs" disabled={w <= 1} onClick={() => { setOpen(null); go(`plan/${w - 1}`); }}>◀ Previous</button>
@@ -38,17 +40,16 @@ export function PlanView({ week }: { week?: number }) {
         </select>
       </label>
       <div className="list">
-        {Array.from({ length: 7 }, (_, i) => first + i).map((d) => {
-          const s = plan.session(d);
-          const isOpen = open === d;
+        {days.map((x) => {
+          const isOpen = open === x.n;
           return (
-            <div key={d}>
-              <button className={`li${isOpen ? " sel" : ""}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d)}>
-                <Dot s={sessionStatus(state, d)} current={d === next} />
-                <span className="li-t"><b>Session {d}</b> <span className="mut sm">· {TYPE_LABEL[s.ty] ?? s.ty} · {s.t}</span><br />{s.task}</span>
+            <div key={x.n}>
+              <button className={`li${isOpen ? " sel" : ""}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.n)}>
+                <Dot s={dayStatus(state, x)} current={next?.n === x.n} />
+                <span className="li-t"><b>Study day {x.n}</b> <span className="mut sm">· day {x.idx} · {x.parts.map((p) => `session ${p.d}${p.scope === "dsa" ? " (DSA half)" : p.scope === "build" ? " (build half)" : ""}`).join(" + ")}</span><br />{x.parts.map((p) => TYPE_LABEL[plan.session(p.d).ty] ?? plan.session(p.d).ty).join(" + ")} · {plan.session(x.parts[0].d).task}</span>
                 <span className="mut sm">{isOpen ? "Close" : "Open"}</span>
               </button>
-              {isOpen && <div className="inset"><SessionCard d={d} /></div>}
+              {isOpen && <div className="inset"><DayCard day={x} /></div>}
             </div>
           );
         })}
@@ -62,7 +63,7 @@ export function Roadmap() {
   const { state } = useStore();
   return (
     <div className="stack">
-      <header className="pagehead"><div><h1>Roadmap</h1><p className="mut">24 months. The four lab projects run on Saturdays; Beacon hosts them from M09. Items complete themselves when their session is done.</p></div></header>
+      <header className="pagehead"><div><h1>Roadmap</h1><p className="mut">24 months. The four lab projects are built in the build half of study day 5; Beacon hosts them from M09. Items complete themselves when their session is done.</p></div></header>
       <div className="mcards">
         {plan.months.map((m) => {
           const c = monthCompletion(plan, state, m.id);
@@ -162,11 +163,11 @@ export function DSA() {
     <div className="stack">
       <header className="pagehead"><div><h1>DSA</h1><p className="mut">Patterns follow the NeetCode roadmap order. Names open the problem on LeetCode.</p></div>
         <div className="btns"><a className="btn xs" href="https://neetcode.io/roadmap" target="_blank" rel="noopener noreferrer">NeetCode roadmap</a><a className="btn xs" href="https://neetcode.io/practice" target="_blank" rel="noopener noreferrer">NeetCode 150</a></div></header>
-      <div className="kpis"><Kpi value={solved.length} label={`of ${judge.length} solved`} /><Kpi value={hinted.length} label="needed a hint (in review)" /><Kpi value={judge.length - solved.length} label="to go" /></div>
+      <div className="kpis"><Kpi value={solved.length} label={`of ${judge.length} solved`} /><Kpi value={hinted.length} label="needed help (in review)" /><Kpi value={judge.length - solved.length} label="to go" /></div>
       <div className="split">
         <section className="panel main-col">
           <div className="btns seg" role="group" aria-label="Filter">
-            {(["all", "open", "hint"] as const).map((k) => <button key={k} className={`btn xs${filter === k ? " on" : ""}`} onClick={() => setFilter(k)}>{k === "all" ? "All" : k === "open" ? "Unsolved" : "Needed hint"}</button>)}
+            {(["all", "open", "hint"] as const).map((k) => <button key={k} className={`btn xs${filter === k ? " on" : ""}`} onClick={() => setFilter(k)}>{k === "all" ? "All" : k === "open" ? "Unsolved" : "Needed help"}</button>)}
           </div>
           {plan.months.map((m) => {
             const ps = plan.probs.filter((p) => p.m === m.id && keep(p.id));

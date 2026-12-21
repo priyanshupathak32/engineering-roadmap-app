@@ -52,7 +52,8 @@ export function App() {
   const [view, a, b] = route;
   let page: ReactNode;
   let active = view ?? "";
-  if (view === "session" && a) { page = <Today pinned={Math.min(728, Math.max(1, Number(a) || 1))} />; active = ""; }
+  if (view === "session" && a) { page = <Today pinnedDay={plan.dayOf(Math.min(728, Math.max(1, Number(a) || 1))).n} />; active = ""; }
+  else if (view === "day" && a) { page = <Today pinnedDay={Math.min(plan.days.length, Math.max(1, Number(a) || 1))} />; active = ""; }
   else if (view === "plan") page = <PlanView week={a ? Number(a) : undefined} />;
   else if (view === "roadmap") page = <Roadmap />;
   else if (view === "month" && a) { page = <MonthView id={a} row={b} />; active = "roadmap"; }

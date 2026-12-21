@@ -1,4 +1,5 @@
 import type { Plan, Problem, Row, Session } from "./types";
+import { buildStudyDays, dayOfSession, type StudyDay } from "./studyday";
 
 export interface PlanIndex extends Plan {
   probById: Record<string, Problem>;
@@ -6,6 +7,9 @@ export interface PlanIndex extends Plan {
   monthStart: Record<string, number>; // first session of each month
   bufferWeeks: Set<number>;
   rowById: Record<string, Row & { sec: string }>;
+  days: StudyDay[]; // study days (Mon-Fri), a view over the sessions
+  day: (n: number) => StudyDay;
+  dayOf: (session: number) => StudyDay; // the study day that ticks this session
 }
 
 export async function loadPlan(onProgress?: (kb: number) => void): Promise<PlanIndex> {
@@ -52,7 +56,9 @@ async function fetchPlan(url: string, onProgress?: (kb: number) => void): Promis
   });
   const rowById: Record<string, Row & { sec: string }> = {};
   plan.months.forEach((m) => m.secs.forEach((sec) => sec.rows.forEach((r) => (rowById[r.id] = { ...r, sec: sec.k }))));
-  return { ...plan, rowById, probById, session: (d) => plan.sessions[d - 1], monthStart, bufferWeeks };
+  const days = buildStudyDays(plan.sessions);
+  const owner = dayOfSession(days);
+  return { ...plan, rowById, probById, session: (d) => plan.sessions[d - 1], monthStart, bufferWeeks, days, day: (n) => days[n - 1], dayOf: (d) => days[owner[d] - 1] };
 }
 
 export const leetcodeUrl = (p: Problem) => (p.q ? `https://leetcode.com/problemset/?search=${encodeURIComponent(p.q)}` : null);

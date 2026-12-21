@@ -1,4 +1,4 @@
-// Sends the daily reminder email. Run by .github/workflows/daily-reminder.yml (10:30 IST).
+// Sends the daily reminder email. Run by .github/workflows/daily-reminder.yml (10:30 IST, Mon-Fri).
 //   npx tsx scripts/send-reminder.ts          send
 //   npx tsx scripts/send-reminder.ts --dry    print the email, send nothing
 // Env: FIREBASE_SERVICE_ACCOUNT (JSON), REMINDER_TO, GMAIL_USER, GMAIL_APP_PASSWORD,
