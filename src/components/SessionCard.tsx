@@ -4,6 +4,7 @@ import { askCoach, coachPrompt, type CoachKind } from "../lib/coach";
 import { leetcodeUrl } from "../lib/plan";
 import { isTwoHour, markSession, sessionStatus, toggleProblem } from "../lib/progress";
 import { loadNotes, saveNote, update, useStore } from "../lib/store";
+import { sliceDone, sliceWhat, type Scope } from "../lib/studyday";
 import { Linkify, TYPE_LABEL } from "../lib/text";
 import type { AppState, Rating } from "../lib/types";
 import { toast, usePlan } from "./ui";
@@ -30,8 +31,8 @@ export function ProblemList({ ids }: { ids: string[] }) {
               {p.opt && <span className="mut sm"> · optional</span>}
             </div>
             {url && (
-              <button className={`btn xs${v === 2 ? " on" : ""}`} aria-pressed={v === 2} title="Solved, but only after a hint. It comes back for review."
-                onClick={() => update((s) => toggleProblem(s, id, 2, new Date()))}>needed hint</button>
+              <button className={`btn xs${v === 2 ? " on" : ""}`} aria-pressed={v === 2} title="Solved, but I needed the full walkthrough. It comes back for review."
+                onClick={() => update((s) => toggleProblem(s, id, 2, new Date()))}>needed help</button>
             )}
           </div>
         );
@@ -83,8 +84,8 @@ function Coach({ d }: { d: number }) {
     <div>
       <div className="lbl">Coach <span className="mut">(optional · your Gemini key)</span></div>
       <div className="btns">
-        <button className="btn xs" onClick={() => run("explain")}>Explain the topic</button>
-        {!!s.pr?.length && <button className="btn xs" onClick={() => run("hint")}>Hint ladder, no code</button>}
+        <button className="btn xs" onClick={() => run("explain")}>Teach me this</button>
+        {!!s.pr?.length && <button className="btn xs" onClick={() => run("solve")}>Walk me through it</button>}
         <button className="btn xs" onClick={() => run("quiz")}>Quiz me</button>
       </div>
       {out && <div className="coach" aria-busy={out.busy}>{out.text}</div>}
@@ -110,7 +111,14 @@ function Notes({ d, month }: { d: number; month: string }) {
   );
 }
 
-export function SessionCard({ d, full }: { d: number; full?: boolean }) {
+const SCOPE_LABEL: Record<Scope, string> = { all: "", dsa: "DSA half · about 30 min", build: "Build half · about 90 min" };
+
+/**
+ * One session. `scope` shows only one half of a "DSA + Build" Saturday session.
+ * `embedded` is used inside a study day, which has a single timer and a single "mark day done" button.
+ * `slot` is the minutes this session gets of the study day (Learn topics share it).
+ */
+export function SessionCard({ d, full, scope = "all", embedded, slot = 60 }: { d: number; full?: boolean; scope?: Scope; embedded?: boolean; slot?: number }) {
   const plan = usePlan();
   const { state } = useStore();
   const s = plan.session(d);
@@ -119,7 +127,8 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
   const minutes = isTwoHour(s) ? 120 : 60;
   const topicRows = s.ty === "Learn" ? s.keys.map((k) => plan.rowById[k]).filter(Boolean) : [];
   const topics = topicRows.length && topicRows.length === s.keys.length && topicRows.every((r) => r.sec === "A") ? topicRows : null;
-  const steps = s.what.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/^(•|\d+\))\s*/, ""));
+  const steps = sliceWhat(s.what, scope).map((l) => l.replace(/^(•|\d+\))\s*/, ""));
+  const doneText = sliceDone(s.done, scope);
   const timerUsed = (() => { try { const t = JSON.parse(localStorage.getItem("roadmap-timer") ?? "null"); return t && t.d === d ? Math.round((t.usedBefore + (t.startedAt ? (Date.now() - t.startedAt) / 1000 : 0)) / 60) : 0; } catch { return 0; } })();
 
   const mark = (v: 0 | 1 | 2, r?: Rating) => {
@@ -137,8 +146,9 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
         <span className={`chip${st === 2 ? " acc" : ""}`}>{st === 2 ? `Done · ${RATING_LABEL[rating ?? 1]}` : st === 1 ? "In progress" : "Not started"}</span>
         <span className="chip">{TYPE_LABEL[s.ty] ?? s.ty} · {s.t}</span>
         <span className="chip">Session {d} of 728</span>
+        {scope !== "all" && <span className="chip acc">{SCOPE_LABEL[scope]}</span>}
         <button className="chip link" onClick={() => go(`month/${s.m}`)}>{s.m} · week {s.wm}</button>
-        {s.lab.map((id) => plan.labs.stages[id] && <button key={id} className="chip link" onClick={() => go(`lab/${plan.labs.stages[id].lab}/${id}`)}>Lab {id} · {plan.labs.stages[id].name}</button>)}
+        {scope !== "dsa" && s.lab.map((id) => plan.labs.stages[id] && <button key={id} className="chip link" onClick={() => go(`lab/${plan.labs.stages[id].lab}/${id}`)}>Lab {id} · {plan.labs.stages[id].name}</button>)}
       </div>
       <h2>{s.task}</h2>
 
@@ -146,7 +156,7 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
         <section className="topics">
           {topics.map((r, i) => (
             <div className="topic" key={r.id}>
-              <div className="topic-h"><span className="n">{i + 1}</span><h3>{r.topic}</h3><span className="mut sm">{r.lane} · about {Math.round(60 / topics.length)} min</span>{r.tier !== "Core" && <span className="chip">{r.tier}</span>}</div>
+              <div className="topic-h"><span className="n">{i + 1}</span><h3>{r.topic}</h3><span className="mut sm">{r.lane} · about {Math.round(slot / topics.length)} min</span>{r.tier !== "Core" && <span className="chip">{r.tier}</span>}</div>
               {r.sub && <div className="kv"><span>Learn</span><span><Linkify text={r.sub} /></span></div>}
               {r.ex && <div className="kv"><span>Practice</span><span><Linkify text={r.ex} /></span></div>}
               {r.ev && <div className="kv done"><span>Done when</span><span><Linkify text={r.ev} /></span></div>}
@@ -162,19 +172,22 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
         </section>
       )}
 
-      {!!s.pr?.length && (
+      {scope === "dsa" && <p className="mut sm">The build half of this session is on study day 5 of the week. This session gets ticked there.</p>}
+      {scope === "build" && <p className="mut sm">The DSA half was on study day 3. This session gets ticked when day 5 is marked done.</p>}
+
+      {!!s.pr?.length && scope !== "build" && (
         <section>
-          <div className="lbl">Problems · try 15 minutes before any hint, write the complexity</div>
+          <div className="lbl">Problems · read the brute force, then the pattern, then the full solution. Write time and space, run it, explain it back in one sentence.</div>
           <ProblemList ids={s.pr} />
         </section>
       )}
 
-      {!topics && <section className="zone"><div className="lbl">Done when</div><Linkify text={s.done} /></section>}
+      {!topics && <section className="zone"><div className="lbl">Done when</div><Linkify text={doneText} /></section>}
       {!topics && s.res && s.res !== "—" && <section className="sm res"><span className="lbl inline">Resources </span><Linkify text={s.res} /></section>}
 
-      {full && <Timer d={d} minutes={minutes} />}
+      {full && !embedded && <Timer d={d} minutes={minutes} />}
 
-      <section>
+      {!embedded && <section>
         <div className="lbl">Mark this session</div>
         <div className="btns">
           <button className={`btn${st === 2 && rating === 0 ? " on" : ""}`} onClick={() => mark(2, 0)}>Done · easy</button>
@@ -184,7 +197,7 @@ export function SessionCard({ d, full }: { d: number; full?: boolean }) {
           {st !== 0 && <button className="btn xs" onClick={() => mark(0)}>Clear</button>}
         </div>
         <p className="mut sm">“Done · hard” brings it back for a 10-minute recall after 3, 10 and 30 days.</p>
-      </section>
+      </section>}
 
       <Notes d={d} month={s.m} />
       {full && <Coach d={d} />}

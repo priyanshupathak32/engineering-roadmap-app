@@ -1,9 +1,30 @@
 # Engineering Roadmap
 
-A private, single-user web app for following a 24-month software and AI engineering plan, one session at a time:
-**1 hour on weekdays, 2 hours on weekends, 728 sessions in order.** Open it, do what it says, mark it done.
+A private, single-user web app for following a 24-month software and AI engineering plan, one study day at a time:
+**Monday to Friday, about 1 hour a day, 728 sessions in order.** Open it, do what it says, mark the day done.
 
-It is self-paced: no due dates, nothing goes "overdue". "Up next" is always the earliest session you haven't finished.
+It is self-paced: no due dates, nothing goes "overdue". "Up next" is always the earliest study day you haven't finished. A weekday holiday just means the next study day starts where you left off; nothing is made up on weekends.
+
+## Study rhythm (from Dec 2026)
+
+The plan keeps its 728 numbered sessions and 7 sessions per week (Mon–Sun). Session numbers and saved progress never change. On top of them, the app adds **study days**: the 7 sessions of each plan week are folded into 5 weekday study days, which keeps the 24-month finish with no weekend study.
+
+| Study day | Covers | Ticks session |
+|---|---|---|
+| 1 | Mon (Learn) | Mon |
+| 2 | Tue (Learn) | Tue |
+| 3 | Wed (DSA) + the DSA half of Sat | Wed |
+| 4 | Thu + Fri (two Learn topics, taught fast) | Thu, Fri |
+| 5 | Build half of Sat + Sun (integration, failure lab, recall) | Sat, Sun |
+
+- Week 1 ran before study days existed, so it keeps one session per day (study days 1–7). From week 2 every plan week is 5 study days: 7 + 103 × 5 = 522 study days.
+- Quarter challenge weeks keep both 2-hour challenge sessions on their own days (Thu + Fri catch-up share day 3 of the week).
+- If a day overflows an hour, finish the core part and roll the rest to the next study day. Failure labs are never dropped; trim revision and optional rows first. Core rows are never skipped for enrichment.
+- Marking a study day ticks all the sessions it owns. A Saturday's DSA half does not tick the session; day 5 does.
+- The streak counts weekdays: an idle Saturday or Sunday never breaks it.
+- The daily reminder email runs Monday to Friday at 10:30 IST and names the study day and the sessions it covers.
+
+**Teaching style.** The coach (a Claude chat, or the optional in-app Gemini coach) teaches the theory first, gives complete paste-ready code with an explanation of the non-obvious lines, and you paste, run and report. You still predict before running a key command and explain the idea back in one sentence at the end. DSA goes brute force → pattern → full solution with time and space, plus a test that breaks the naive version.
 
 The code is public so you can read it, fork it and run your own copy. **Each deployment is private to its owner:** sign-in is restricted to an allow-list of Google accounts, and the database rules are enforced on Google's servers (see [Security model](#security-model)).
 
@@ -33,14 +54,14 @@ The code is public so you can read it, fork it and run your own copy. **Each dep
 
 ## Features
 
-- **Today:** the next session with structured steps (Learn → Practice → Done when → Resources), a focus timer that survives reloads, notes, and one-tap completion rated easy, ok or hard, with undo.
+- **Today:** the next study day (one or two sessions, or half a session) with structured steps (Learn → Practice → Done when → Resources), a 60-minute focus timer that survives reloads, notes, and one-tap "Day done" rated easy, ok or hard, with undo.
 - **Reviews:** sessions marked hard, and DSA problems you needed a hint for, come back for short recall after 3, 10 and 30 days.
-- **Plan:** all 104 weeks to browse, with a jump to any month.
+- **Plan:** all 104 weeks to browse as study days, with a jump to any month.
 - **Roadmap:** the 24 month sheets with every item, why it matters, practice and evidence. Items complete themselves when their session is done.
 - **DSA:** 239 problems in NeetCode pattern order, linked to LeetCode, with solved and needed-hint tracking.
-- **Progress:** sessions over time, hours per week against the 9-hour plan, completion by discipline, streak, and a pace-based finish estimate.
+- **Progress:** sessions over time, hours per week against the 5-hour plan, completion by discipline, weekday streak, and a pace-based finish estimate.
 - **Pathways:** career tracks and the project ladder the plan builds towards.
-- **Coach (optional):** explains a topic, gives a hint ladder with no code, or quizzes you, using your own free Gemini API key.
+- **Coach (optional):** teaches a topic, walks through a DSA solution, or quizzes you, using your own free Gemini API key.
 - **Works offline,** syncs across phone and laptop, installs to the home screen, and has light and dark themes.
 
 ---
@@ -86,7 +107,8 @@ flowchart LR
 |---|---|
 | **No backend** | Nothing to run, patch or pay for. Firebase rules are the access-control layer. |
 | **Curriculum is a static file** (`public/plan.json`) | The plan is the same for everyone and never changes at runtime. Only *your progress* is stored in the database. |
-| **Progress logic is pure functions** (`src/lib/progress.ts`) | Next session, streaks, review scheduling and pace estimates are deterministic and unit-tested without a browser or network. |
+| **Progress logic is pure functions** (`src/lib/progress.ts`, `src/lib/studyday.ts`) | Next study day, streaks, review scheduling and pace estimates are deterministic and unit-tested without a browser or network. |
+| **Study days are a view, not data** | The 5-day folding is computed from `plan.json` at load time. Session numbers and saved progress are untouched, so changing the rhythm never needs a migration. |
 | **Firebase is lazy-loaded** | In local mode (no config) the Firebase SDK is never downloaded. |
 | **Offline-first** | Writes go to a local cache first and sync later; the service worker serves the app shell offline. |
 | **One small document for progress** | All state lives in one Firestore document, keeping reads and writes to a handful per day. |
@@ -286,6 +308,7 @@ public/manifest.webmanifest, icon*.{png,svg}   installable PWA assets
 src/main.tsx              entry point
 src/App.tsx               auth phases, routing, header and sync status
 src/lib/progress.ts       pure progress logic (next session, stats, reviews, charts), unit-tested
+src/lib/studyday.ts       folds the 7 weekly sessions into 5 study days, marks a day, slices a Saturday session
 src/lib/store.ts          state store: debounced, serialised saves; local or Firestore; offline-safe
 src/lib/cloud.ts          Firebase auth and Firestore, loaded lazily; email allow-list check
 src/lib/coach.ts          optional Gemini coach
@@ -293,7 +316,7 @@ src/lib/reminder.ts       builds the daily reminder email (pure, unit-tested)
 src/lib/plan.ts           loads and indexes plan.json
 src/lib/types.ts          data types for the plan and your state
 src/lib/hooks.ts          hash router and small hooks
-src/components/           session card, 728-square plan grid, charts, shared UI
+src/components/           study-day card, session card, 728-square plan grid, charts, shared UI
 src/views/                Today, Plan, Roadmap, Month, DSA, Progress, Pathways, Settings, Sign-in
 firestore.rules           server-side access control
 firebase.json             hosting config: SPA rewrite, cache headers, security headers

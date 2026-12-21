@@ -1,4 +1,4 @@
-// Sends the daily reminder email. Run by .github/workflows/daily-reminder.yml (10:30 IST).
+// Sends the daily reminder email. Run by .github/workflows/daily-reminder.yml (about 10:37 IST, Mon-Fri).
 //   npx tsx scripts/send-reminder.ts          send
 //   npx tsx scripts/send-reminder.ts --dry    print the email, send nothing
 //   npx tsx scripts/send-reminder.ts --force  send even if today's reminder was already sent, at any hour

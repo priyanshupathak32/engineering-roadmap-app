@@ -95,7 +95,7 @@ function StageCard({ stage, open }: { stage: LabStage; open: boolean }) {
         {stage.adr && <KV k="ADR">{stage.adr}</KV>}
         {stage.failures.length > 0 && (
           <KV k="Failure labs">
-            <Bullets items={stage.failures.map((f) => `${f.topic} (Sunday, session ${f.d}) — ${f.brk}. ${f.inv}.`)} />
+            <Bullets items={stage.failures.map((f) => `${f.topic} (failure lab, session ${f.d}) — ${f.brk}. ${f.inv}.`)} />
           </KV>
         )}
         {stage.integration.length > 0 && (
@@ -120,7 +120,7 @@ export function Labs() {
   const c = plan.labs.common;
   return (
     <div className="stack">
-      <header className="pagehead"><div><h1>Labs</h1><p className="mut">Four independent systems projects, built stage by stage on your Saturday build blocks.</p></div></header>
+      <header className="pagehead"><div><h1>Labs</h1><p className="mut">Four independent systems projects, built stage by stage in the build half of study day 5 each week.</p></div></header>
       <section className="zone"><Bullets items={c.how} /></section>
       <div className="mcards">
         {plan.labs.items.map((l) => {
